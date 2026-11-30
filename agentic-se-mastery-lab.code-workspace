@@ -1,0 +1,19 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "go.lintTool": "staticcheck",
+    "go.formatTool": "gofmt",
+    "go.testFlags": ["-count=1"],
+    "files.exclude": {
+      ".eval_stage": true
+    },
+    "search.exclude": {
+      "solutions/**": true,
+      ".eval_stage/**": true
+    }
+  }
+}

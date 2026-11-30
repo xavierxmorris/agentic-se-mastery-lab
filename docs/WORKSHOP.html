@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentic SE &amp; Distributed Systems Mastery Lab (Go 1.27)</title>
+<style>
+  :root {
+    --bg: #0b1116;
+    --surface: #121a22;
+    --surface-2: #18222d;
+    --border: #263445;
+    --text: #e8f0f7;
+    --muted: #93a7bc;
+    --accent: #00add8;
+    --accent-soft: rgba(0, 173, 216, 0.14);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --danger: #f87171;
+    --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+  [data-theme="light"] {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface-2: #eef3f7;
+    --border: #d0dae4;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.10);
+    --amber: #b45309;
+    --amber-soft: rgba(180, 83, 9, 0.10);
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.10);
+    --danger: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    padding: 36px 24px 28px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 2.35rem;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 760px;
+  }
+  h2 {
+    font-size: 1.55rem;
+    line-height: 1.25;
+    margin: 44px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 1.15rem;
+    margin: 0 0 6px;
+  }
+  button.btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  main { padding: 20px 24px 72px; }
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin: 24px 0 10px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-val { font-size: 1.75rem; font-weight: 700; color: var(--accent); margin-top: 4px; font-family: var(--font-mono); }
+  .progress-track {
+    height: 8px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--ok);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.25s ease;
+  }
+  .layers {
+    display: grid;
+    gap: 20px;
+    margin-top: 16px;
+  }
+  .layer-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .layer-title {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--amber);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 14px;
+    font-weight: 700;
+  }
+  .node-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .node {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .node:hover, .node.active {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .node.done {
+    border-color: var(--ok);
+    background: linear-gradient(180deg, var(--ok-soft), var(--surface-2));
+  }
+  .node-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .node-id {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 0.9rem;
+  }
+  .pill {
+    font-size: 0.74rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.amber { background: var(--amber-soft); color: var(--amber); }
+  .node-desc { font-size: 0.88rem; color: var(--muted); }
+  .detail-panel {
+    margin-top: 22px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    padding: 22px 24px;
+  }
+  .detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0 16px;
+  }
+  .checklist {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .check-item input { width: 16px; height: 16px; accent-color: var(--ok); }
+  pre, code {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+  }
+  code {
+    background: var(--surface-2);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+  pre {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 11px 14px;
+    text-align: left;
+    vertical-align: top;
+    font-size: 0.92rem;
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px;
+    color: var(--muted);
+    font-size: 0.86rem;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <span class="eyebrow">Go 1.27 &middot; OrderPulse Distributed Spine &middot; Zero Third-Party Deps</span>
+      <div>
+        <button class="btn" id="themeBtn" type="button">Toggle Light/Dark</button>
+        <button class="btn" id="resetBtn" type="button">Reset Progress</button>
+      </div>
+    </div>
+    <h1>Agentic SE &amp; Distributed Systems Mastery Lab</h1>
+    <p class="subtitle">Ten 60&ndash;90 minute hands-on modules training the highest-leverage skills of the agentic coding era: strict contracts, verification harnesses, structured concurrency, distributed reliability, AST architectural fitness, security boundaries, and deterministic chaos RCA.</p>
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-label">Modules Completed</div>
+        <div class="stat-val" id="modCount">0 / 10</div>
+        <div class="progress-track"><div class="progress-fill" id="modFill"></div></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Checkpoints Cleared</div>
+        <div class="stat-val" id="stepCount">0 / 40</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Seeded Mutants</div>
+        <div class="stat-val">40 (4 / mod)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Runtime Stack</div>
+        <div class="stat-val">Go 1.27 Stdlib</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <h2>1. Interactive 10-Module Learning Graph</h2>
+  <p style="color:var(--muted); margin-top:0;">Click any module node to inspect its Go 1.27 primitives, classic AI failure mode, evaluation command, and track your Drill A / Drill B / 5-Stage Gate / Socratic Grilling progress locally in your browser.</p>
+
+  <div class="layers" id="graphRoot"></div>
+  <section class="detail-panel" id="detailPanel" aria-live="polite"></section>
+
+  <h2>2. Non-Microsoft Language Selection Matrix</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Language</th>
+        <th>Ecosystem Lineage</th>
+        <th>Why It Wins (or Doesn&rsquo;t) in the Agentic Coding Era</th>
+        <th>Primary Role in Your Stack</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Go 1.27 (Lab Champion)</strong></td>
+        <td>Google / CNCF Open Source (0% Microsoft)</td>
+        <td>Smallest audit surface for AI diffs; built-in <code>-race</code>, <code>testing.F</code>, <code>testing/synctest</code>, Go 1.27 <code>goroutineleak</code>, <code>encoding/json/v2</code>, <code>os.OpenRoot</code>, and <code>go/ast</code>.</td>
+        <td>Cloud-native backend, distributed systems, platform engineering, and automated verification harnesses.</td>
+      </tr>
+      <tr>
+        <td><strong>Rust 2024</strong></td>
+        <td>Rust Foundation (0% Microsoft)</td>
+        <td>Compile-time borrow checker and exhaustive ADTs form the strongest automated code reviewer, at higher iteration cost.</td>
+        <td>Memory-safe systems components &amp; legacy C/Python rewrites (<code>rust-se-fundamentals-lab</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>TypeScript (Strict)</strong></td>
+        <td>Microsoft-stewarded (open source)</td>
+        <td>Strong structural contracts + unified browser/server web stack; single-threaded runtime hides true data races.</td>
+        <td>Frontend, full-stack web apps, and browser UIs.</td>
+      </tr>
+      <tr>
+        <td><strong>Python 3.14</strong></td>
+        <td>PSF (0% Microsoft)</td>
+        <td>Best AI/ML, eval, and data ecosystem; dynamic runtime needs stronger external test harnesses.</td>
+        <td>AI agents, eval pipelines, data/ML (<code>python-se-fundamentals-lab</code>).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>3. Five-Stage Automated Evaluation Gate</h2>
+  <pre><code># Verify all 10 starters fail non-vacuously AND all 10 reference solutions pass 5/5 gates:
+.\go.ps1 -Check
+
+# Evaluate your working code on any module (a01 .. a10):
+.\go.ps1 -Module a01
+
+# Cross-platform Linux/macOS/CI with dynamic race detector:
+python3 scripts/verify_all.py --race</code></pre>
+</main>
+
+<footer>
+  <code>agentic-se-mastery-lab</code> &middot; Built for Go 1.27.4 &middot; Progress saved locally via <code>localStorage</code>
+</footer>
+
+<script>
+const MODULES = [
+  {
+    id: "a01", dir: "a01_spec_contracts", layer: 1,
+    title: "Spec-First Contracts & Strict Boundary Parsing",
+    roi: "85% Cold / 15% Agentic",
+    primitives: ["encoding/json/v2", "RejectUnknownMembers", "Deterministic", "Integer Money", "SHA-256"],
+    prereqs: "None (Entry Node)",
+    aiFailure: "AI defaults to legacy encoding/json v1 + float64 dollars (19.99*100 rounding drift), silently ignores unknown fields & duplicate keys, and skips bad batch entries instead of failing closed.",
+    build: "Strict OrderCommand parser rejecting duplicate keys/unknown fields/mixed currencies/int64 overflow + canonical deterministic SHA-256 fingerprints, plus hardened decimal quote batch parser."
+  },
+  {
+    id: "a02", dir: "a02_verification_harness", layer: 1,
+    title: "Verification Harnesses, Native Fuzzing & Anti-Vacuous Testing",
+    roi: "85% Cold / 15% Agentic",
+    primitives: ["testing.F Fuzzing", "Hamilton Allocation", "CRC32 Wire Codec", "Differential Replay"],
+    prereqs: "A01",
+    aiFailure: "AI writes tautological unit tests and replay comparators that swallow decode errors, truncate pennies during discount splits, and panic on crafted untrusted length headers.",
+    build: "Penny-exact largest-remainder discount allocator, bounds-checked CRC32 binary frame codec with native Go fuzz target, and non-vacuous differential stream comparator."
+  },
+  {
+    id: "a03", dir: "a03_structured_concurrency", layer: 1,
+    title: "Structured Concurrency, Context Cancellation & Leak Prevention",
+    roi: "90% Cold / 10% Agentic",
+    primitives: ["testing/synctest", "sync.WaitGroup.Go", "pprof goroutineleak", "context.WithCancel"],
+    prereqs: "None (Concurrency Entry)",
+    aiFailure: "AI spawns unbounded goroutines, writes concurrently to shared maps (data race), and sends to unbuffered channels without select on ctx.Done(), permanently leaking goroutines on error.",
+    build: "Order-preserving bounded batch dispatcher, cancel-on-win hedged RaceFirstSuccess, and audited race-free OrderEnricher verified with synctest and Go 1.27 goroutineleak."
+  },
+  {
+    id: "a04", dir: "a04_idempotency_fencing", layer: 2,
+    title: "Idempotency Ledgers, Single-Flight Coalescing & Fencing Tokens",
+    roi: "90% Cold / 10% Agentic",
+    primitives: ["Single-Flight Coalescing", "Payload Hash Conflict", "Optimistic CAS", "Monotonic Fencing"],
+    prereqs: "A01, A03",
+    aiFailure: "AI implements unlocked check-then-act maps (double-charge under concurrent retries), ignores payload-hash conflicts, permanently caches transient errors, and lets zombie lease holders overwrite state.",
+    build: "Tenant-scoped concurrent IdempotencyStore with payload-conflict detection + FencedOrderStore rejecting stale fence tokens and version conflicts."
+  },
+  {
+    id: "a05", dir: "a05_outbox_inbox", layer: 2,
+    title: "Transactional Outbox, Crash-Safe WAL Relay & Idempotent Inbox",
+    roi: "85% Cold / 15% Agentic",
+    primitives: ["Atomic JSONL WAL", "f.Sync() Durability", "At-Least-Once Relay", "Monotonic Inbox"],
+    prereqs: "A02, A04",
+    aiFailure: "AI commits classic dual-writes (publishes to broker before DB commit -> phantom events), marks outbox published before broker ACK (lost events), and double-applies duplicate/stale deliveries.",
+    build: "Crash-recoverable append-only WAL TransactionalStore, ACK-gated OutboxRelay, and deduplicating version-monotonic IdempotentInbox."
+  },
+  {
+    id: "a06", dir: "a06_resilience_backpressure", layer: 2,
+    title: "Resilience Engineering: Backoff + Jitter, Circuit Breakers & DLQ",
+    roi: "80% Cold / 20% Agentic",
+    primitives: ["testing/synctest", "math/rand/v2", "Full Jitter", "3-State Circuit Breaker", "Retry Budget + DLQ"],
+    prereqs: "A03",
+    aiFailure: "AI retries permanent 4xx errors, sleeps with un-cancellable time.Sleep without jitter (thundering herd), omits retry budgets, and allows unbounded probes in Half-Open state.",
+    build: "Full-jitter overflow-safe backoff with RetryBudget, single-probe Half-Open CircuitBreaker, and bounded worker queue routing permanent failures to a DLQ."
+  },
+  {
+    id: "a07", dir: "a07_zero_downtime_evolution", layer: 2,
+    title: "Zero-Downtime Evolution: Versioned Envelopes & Upcasters",
+    roi: "80% Cold / 20% Agentic",
+    primitives: ["Multi-Hop Upcasters", "Exact Decimal Parser", "Unknown-Field Preservation", "Expand-Contract"],
+    prereqs: "A01, A05",
+    aiFailure: "AI breaks live rollouts with in-place field renames, converts decimal strings through float64, drops forward-compat extension fields, and omits dual-read fallback.",
+    build: "Composable v1->v2->v3 UpcasterRegistry with exact integer decimal parsing, unknown-extension retention, and Expand-Contract dual-read/dual-write adapters."
+  },
+  {
+    id: "a08", dir: "a08_agent_ready_architecture", layer: 3,
+    title: "Agent-Ready Architecture & Automated go/ast Fitness Engine",
+    roi: "85% Cold / 15% Agentic",
+    primitives: ["go/parser", "go/ast", "go/token", "Hexagonal Ports & Adapters"],
+    prereqs: "A02",
+    aiFailure: "AI tangles os.Getenv(), time.Now(), and net/http directly into domain logic, swallows errors in empty if blocks, and writes high-complexity God functions.",
+    build: "Pure-Go AST Architectural Fitness Engine catching forbidden/aliased imports, wall-clock calls, swallowed errors, and cyclomatic spikes — then dogfooded on Drill B."
+  },
+  {
+    id: "a09", dir: "a09_security_boundaries", layer: 3,
+    title: "Security Boundaries: Tenant AuthZ, Constant-Time HMAC & os.OpenRoot",
+    roi: "90% Cold / 10% Agentic",
+    primitives: ["Default-Deny Tenant RBAC", "crypto/hmac.Equal", "Replay Window", "os.OpenRoot", "io.LimitReader"],
+    prereqs: "A08",
+    aiFailure: "AI forgets tenant ownership checks (BOLA/IDOR), compares HMACs with ==, skips replay windows, checks file paths with strings.HasPrefix (bypassed by dir_evil/symlinks), and logs raw secrets.",
+    build: "Multi-tenant AuthZ guard, constant-time HMAC webhook verifier with skew + replay cache, and Go os.OpenRoot bounded export artifact reader."
+  },
+  {
+    id: "a10", dir: "a10_chaos_tracing_capstone", layer: 3,
+    title: "Distributed Chaos Simulator, W3C traceparent/slog & RCA Capstone",
+    roi: "75% Cold / 25% Agentic",
+    primitives: ["W3C traceparent", "log/slog ReplaceAttr", "ChaosTransport", "testing.AllocsPerRun"],
+    prereqs: "A02–A09",
+    aiFailure: "AI orphans distributed traces across async boundaries, logs raw Authorization/API keys, uses O(N^2) string concatenation in hot paths, and loses orders across network partitions.",
+    build: "Deterministic fault-injecting network simulator (drop/dup/reorder/partition), redacting structured JSON slog tracer, and end-to-end OrderPulse convergence pipeline."
+  }
+];
+
+const LAYERS = [
+  { id: 1, label: "Layer 1 · Specs, Verification Harnesses & Structured Concurrency" },
+  { id: 2, label: "Layer 2 · Distributed Reliability, Idempotency, Outbox & Evolution" },
+  { id: 3, label: "Layer 3 · Agent-Ready Architecture, Security & Chaos RCA Capstone" }
+];
+
+const STORAGE_KEY = "agentic_se_mastery_lab_progress_v1";
+let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+let selectedId = "a01";
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function modSteps(id) {
+  return state[id] || { a: false, b: false, gate: false, grill: false };
+}
+function isDone(id) {
+  const s = modSteps(id);
+  return s.a && s.b && s.gate && s.grill;
+}
+
+function renderAll() {
+  const root = document.getElementById("graphRoot");
+  root.innerHTML = "";
+  let doneMods = 0;
+  let doneSteps = 0;
+  for (const m of MODULES) {
+    const s = modSteps(m.id);
+    const cnt = [s.a, s.b, s.gate, s.grill].filter(Boolean).length;
+    doneSteps += cnt;
+    if (cnt === 4) doneMods++;
+  }
+  document.getElementById("modCount").textContent = `${doneMods} / ${MODULES.length}`;
+  document.getElementById("stepCount").textContent = `${doneSteps} / ${MODULES.length * 4}`;
+  document.getElementById("modFill").style.transform = `scaleX(${doneMods / MODULES.length})`;
+
+  for (const layer of LAYERS) {
+    const box = document.createElement("div");
+    box.className = "layer-box";
+    box.innerHTML = `<div class="layer-title">${layer.label}</div><div class="node-grid"></div>`;
+    const grid = box.querySelector(".node-grid");
+    for (const m of MODULES.filter(x => x.layer === layer.id)) {
+      const s = modSteps(m.id);
+      const cnt = [s.a, s.b, s.gate, s.grill].filter(Boolean).length;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `node${m.id === selectedId ? " active" : ""}${cnt === 4 ? " done" : ""}`;
+      btn.innerHTML = `
+        <div class="node-head">
+          <span class="node-id">${m.id.toUpperCase()}</span>
+          <span class="pill ${cnt === 4 ? "ok" : cnt > 0 ? "amber" : ""}">${cnt}/4</span>
+        </div>
+        <h3>${m.title}</h3>
+        <div class="node-desc">${m.primitives.slice(0, 3).join(" · ")}</div>
+      `;
+      btn.addEventListener("click", () => { selectedId = m.id; renderAll(); });
+      grid.appendChild(btn);
+    }
+    root.appendChild(box);
+  }
+  renderDetail();
+}
+
+function renderDetail() {
+  const m = MODULES.find(x => x.id === selectedId);
+  const s = modSteps(m.id);
+  const panel = document.getElementById("detailPanel");
+  panel.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div class="eyebrow">${m.id.toUpperCase()} &middot; modules/${m.dir}</div>
+        <h3 style="font-size:1.35rem; margin-top:4px;">${m.title}</h3>
+      </div>
+      <span class="pill amber">${m.roi}</span>
+    </div>
+    <div class="detail-meta">
+      ${m.primitives.map(p => `<span class="pill">${p}</span>`).join("")}
+      <span class="pill" style="background:var(--surface-2); color:var(--muted);">Prereqs: ${m.prereqs}</span>
+    </div>
+    <p><strong>What you build:</strong> ${m.build}</p>
+    <p><strong>Classic AI failure mode audited in Drill B:</strong> ${m.aiFailure}</p>
+    <pre><code>.\\go.ps1 -Module ${m.id}
+# Reference check: .\\go.ps1 -Module ${m.id} -UseSolutions
+# Guide: modules/${m.dir}/README.md  |  Grilling: solutions/${m.dir}/SOLUTION.md</code></pre>
+    <div class="checklist">
+      <label class="check-item"><input type="checkbox" data-k="a" ${s.a ? "checked" : ""}> Drill A Cold Core + Tests</label>
+      <label class="check-item"><input type="checkbox" data-k="b" ${s.b ? "checked" : ""}> Drill B AI-Diff Audit</label>
+      <label class="check-item"><input type="checkbox" data-k="gate" ${s.gate ? "checked" : ""}> 5-Stage Gate (4/4 Mutants)</label>
+      <label class="check-item"><input type="checkbox" data-k="grill" ${s.grill ? "checked" : ""}> 5 Socratic Grilling Q&amp;As</label>
+    </div>
+  `;
+  panel.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.addEventListener("change", (e) => {
+      const cur = modSteps(m.id);
+      cur[e.target.dataset.k] = e.target.checked;
+      state[m.id] = cur;
+      saveState();
+      renderAll();
+    });
+  });
+}
+
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("agentic_se_theme", next);
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if (confirm("Reset all module progress checkboxes?")) {
+    state = {};
+    saveState();
+    renderAll();
+  }
+});
+
+const savedTheme = localStorage.getItem("agentic_se_theme");
+if (savedTheme === "light") document.documentElement.setAttribute("data-theme", "light");
+renderAll();
+</script>
+</body>
+</html>
