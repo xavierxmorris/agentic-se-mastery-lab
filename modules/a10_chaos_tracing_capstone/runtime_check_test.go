@@ -176,10 +176,11 @@ func TestRuntime_ProcessAndSerializeAllocationBudget(t *testing.T) {
 		}
 	})
 
-	// Pre-sized strings.Builder + direct/encoder serialization stays well under 850 allocs
-	// for 200 records (reference solution is ~205 allocs), whereas naive O(N^2) string
-	// concatenation + map[string]string marshaling allocates ~1600+ objects and megabytes of heap.
-	const maxAllocsFor200 = 850.0
+	// Pre-sized strings.Builder + direct/encoder serialization stays well under 1400 allocs
+	// for 200 records even under Go's -race detector (~205 normal / ~913 under -race),
+	// whereas naive O(N^2) string concatenation + map[string]string marshaling allocates
+	// 5,000+ objects and megabytes of heap (also caught by the scaling ratio check below).
+	const maxAllocsFor200 = 1400.0
 	if allocs200 > maxAllocsFor200 {
 		t.Fatalf("ProcessAndSerialize(200 records) allocated %.1f allocs/run, exceeds budget %.0f (remove O(N^2) string concatenation / per-record map allocations)", allocs200, maxAllocsFor200)
 	}
